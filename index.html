@@ -1,0 +1,849 @@
+!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nuestro Rincón Especial ❤️</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Dancing Script (romántica) e Inter (legibilidad) -->
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Canvas Confetti para la celebración -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- QRCode.js para generar el QR en tiempo real -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        /* Configuración de fuentes y estilos base */
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top, #fff1f2 0%, #ffe4e6 50%, #fecdd3 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-romantic {
+            font-family: 'Dancing Script', cursive;
+        }
+
+        /* Animación de latido suave en reposo */
+        @keyframes idleBeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+
+        .heart-idle {
+            animation: idleBeat 2.2s infinite ease-in-out;
+        }
+
+        /* Animación al tocar el corazón */
+        @keyframes tapPulse {
+            0% { transform: scale(0.92); }
+            50% { transform: scale(1.12); }
+            100% { transform: scale(1); }
+        }
+
+        .heart-tap {
+            animation: tapPulse 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* Efecto de onda expansiva al tocar */
+        @keyframes rippleEffect {
+            0% {
+                transform: scale(0.8);
+                opacity: 0.8;
+            }
+            100% {
+                transform: scale(2.2);
+                opacity: 0;
+            }
+        }
+
+        .ripple-ring {
+            position: absolute;
+            border: 3px solid #f43f5e;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: rippleEffect 0.8s ease-out forwards;
+        }
+
+        /* Partículas flotantes al tocar */
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0) scale(0.6) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-120px) scale(1.2) rotate(25deg);
+                opacity: 0;
+            }
+        }
+
+        .floating-particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 50;
+            animation: floatUp 1.1s ease-out forwards;
+        }
+
+        /* Oleaje líquido dentro del SVG del corazón */
+        @keyframes waveMove {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        .liquid-wave {
+            animation: waveMove 3s linear infinite;
+        }
+
+        /* Estilo Polaroid para las fotos */
+        .polaroid-card {
+            background: #ffffff;
+            padding: 12px 12px 28px 12px;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px -5px rgba(225, 29, 72, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.08);
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+        }
+
+        .polaroid-card:hover, .polaroid-card:active {
+            transform: scale(1.03) rotate(0deg) !important;
+            box-shadow: 0 20px 30px -10px rgba(225, 29, 72, 0.25);
+            z-index: 20;
+        }
+
+        /* Transición suave de vistas */
+        .fade-in-up {
+            animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px) scale(0.96);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* Ocultar barra de scroll en carrusel si se usa */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="text-rose-950 flex flex-col justify-between relative selection:bg-rose-200">
+
+    <!-- Barra superior discreta con herramientas (Personalizar y QR) -->
+    <header class="w-full px-4 py-3 flex justify-between items-center z-30">
+        <button id="btnReset" class="opacity-0 pointer-events-none transition-opacity duration-300 flex items-center gap-1.5 text-xs font-medium text-rose-700 bg-white/70 backdrop-blur-md px-3 py-1.5 rounded-full shadow-sm hover:bg-white">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span>Volver al corazón</span>
+        </button>
+
+        <div class="flex items-center gap-2 ml-auto">
+            <button id="btnOpenCustomize" title="Personalizar fotos y mensaje" class="flex items-center gap-1.5 text-xs font-medium text-rose-700 bg-white/75 backdrop-blur-md px-3 py-1.5 rounded-full shadow-sm hover:bg-white active:scale-95 transition">
+                <i data-lucide="wand-2" class="w-3.5 h-3.5 text-rose-500"></i>
+                <span>Editar</span>
+            </button>
+            <button id="btnOpenQR" title="Ver código QR" class="flex items-center gap-1.5 text-xs font-medium text-rose-700 bg-white/75 backdrop-blur-md px-3 py-1.5 rounded-full shadow-sm hover:bg-white active:scale-95 transition">
+                <i data-lucide="qr-code" class="w-3.5 h-3.5 text-rose-500"></i>
+                <span>QR</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- VISTA 1: EL CORAZÓN INTERACTIVO            -->
+    <!-- ========================================== -->
+    <main id="heartStage" class="flex-1 flex flex-col items-center justify-center px-6 text-center z-10 transition-all duration-700">
+        
+        <div class="mb-6 space-y-2 max-w-xs">
+            <span class="inline-block px-3 py-1 bg-rose-500/10 text-rose-600 rounded-full text-xs font-semibold tracking-wide uppercase">
+                Tengo una sorpresa para vos
+            </span>
+            <h1 id="introTitle" class="font-romantic text-4xl sm:text-5xl font-bold text-rose-700 drop-shadow-sm">
+                Llená mi corazón
+            </h1>
+            <p class="text-sm text-rose-800/80 font-normal">
+                Tocá el corazón muchas veces hasta completarlo ❤️
+            </p>
+        </div>
+
+        <!-- Contenedor interactivo del Corazón SVG -->
+        <div id="heartWrapper" class="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center cursor-pointer touch-manipulation heart-idle">
+            <!-- Halo luminoso trasero -->
+            <div id="heartGlow" class="absolute inset-4 bg-rose-400/20 rounded-full blur-2xl transition-all duration-300"></div>
+
+            <!-- SVG del Corazón con relleno líquido animado -->
+            <svg viewBox="0 0 200 185" class="w-full h-full drop-shadow-xl overflow-visible relative z-10">
+                <defs>
+                    <!-- Forma exacta del corazón para recortar el líquido -->
+                    <clipPath id="heartClip">
+                        <path d="M100,175 C100,175 15,120 15,60 C15,30 38,10 64,10 C81,10 94,19 100,31 C106,19 119,10 136,10 C162,10 185,30 185,60 C185,120 100,175 100,175 Z" />
+                    </clipPath>
+
+                    <!-- Degradado romántico del líquido -->
+                    <linearGradient id="liquidGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#fb7185" />
+                        <stop offset="50%" stop-color="#f43f5e" />
+                        <stop offset="100%" stop-color="#be123c" />
+                    </linearGradient>
+                </defs>
+
+                <!-- Fondo vacío del corazón -->
+                <path d="M100,175 C100,175 15,120 15,60 C15,30 38,10 64,10 C81,10 94,19 100,31 C106,19 119,10 136,10 C162,10 185,30 185,60 C185,120 100,175 100,175 Z" 
+                      fill="#ffffff" fill-opacity="0.65" />
+
+                <!-- Grupo recortado por la forma del corazón -->
+                <g clip-path="url(#heartClip)">
+                    <!-- Grupo que sube verticalmente según el porcentaje -->
+                    <g id="liquidLevelGroup" transform="translate(0, 185)" class="transition-transform duration-300 ease-out">
+                        <!-- Onda trasera más clara -->
+                        <path class="liquid-wave" opacity="0.5" fill="#fda4af"
+                              d="M0,10 Q25,0 50,10 T100,10 T150,10 T200,10 T250,10 T300,10 T350,10 T400,10 L400,200 L0,200 Z" />
+                        <!-- Onda principal -->
+                        <path class="liquid-wave" fill="url(#liquidGrad)"
+                              d="M0,12 Q25,22 50,12 T100,12 T150,12 T200,12 T250,12 T300,12 T350,12 T400,12 L400,200 L0,200 Z" />
+                    </g>
+                </g>
+
+                <!-- Borde elegante del corazón -->
+                <path d="M100,175 C100,175 15,120 15,60 C15,30 38,10 64,10 C81,10 94,19 100,31 C106,19 119,10 136,10 C162,10 185,30 185,60 C185,120 100,175 100,175 Z" 
+                      fill="none" stroke="#f43f5e" stroke-width="4.5" stroke-linejoin="round" />
+                
+                <!-- Brillo sutil superior izquierdo -->
+                <path d="M35,55 C35,38 48,26 63,26" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.75" />
+            </svg>
+
+            <!-- Porcentaje en el centro -->
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-20 pt-2">
+                <span id="percentText" class="text-3xl font-bold text-rose-900 drop-shadow-sm transition-colors duration-200">0%</span>
+                <span id="tapHint" class="text-[11px] font-medium text-rose-700/80 uppercase tracking-wider mt-0.5">¡Tocá rápido!</span>
+            </div>
+        </div>
+
+        <!-- Barra de progreso sutil inferior -->
+        <div class="w-56 mt-8">
+            <div class="w-full h-2 bg-white/70 rounded-full overflow-hidden shadow-inner p-0.5">
+                <div id="progressBar" class="h-full bg-gradient-to-r from-rose-400 to-rose-600 rounded-full transition-all duration-200" style="width: 0%"></div>
+            </div>
+            <p id="dynamicPhrase" class="text-xs text-rose-700 font-medium mt-2.5 h-4 transition-opacity">
+                Cada toque suma un poquito de amor...
+            </p>
+        </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- VISTA 2: GALERÍA ROMÁNTICA (AL LLEGAR 100%) -->
+    <!-- ========================================== -->
+    <section id="galleryStage" class="hidden flex-1 flex-col items-center px-4 pt-2 pb-12 max-w-2xl mx-auto w-full z-20">
+        
+        <!-- Encabezado de amor -->
+        <div class="text-center mb-8 fade-in-up">
+            <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-rose-500 text-white shadow-lg shadow-rose-500/30 mb-3">
+                <i data-lucide="heart" class="w-6 h-6 fill-current"></i>
+            </div>
+            <h2 id="displayCoupleTitle" class="font-romantic text-4xl sm:text-5xl font-bold text-rose-700 mb-2">
+                ¡Feliz Aniversario, Mi Amor!
+            </h2>
+            <p id="displayLoveMessage" class="text-sm sm:text-base text-rose-900/85 max-w-md mx-auto leading-relaxed bg-white/65 backdrop-blur-sm p-4 rounded-2xl shadow-sm border border-rose-200/60">
+                Gracias por llenar mis días de alegría, risas y momentos inolvidables. Cada foto juntos es mi recuerdo favorito. ¡Te amo muchísimo! ❤️
+            </p>
+        </div>
+
+        <!-- Cuadrícula de Fotos Estilo Polaroid -->
+        <div id="photosGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full px-2">
+            <!-- Las tarjetas Polaroid se renderizan dinámicamente con JS -->
+        </div>
+
+        <!-- Botón para agregar fotos rápido desde la galería -->
+        <div class="mt-10 text-center">
+            <button id="btnQuickAddPhotos" class="inline-flex items-center gap-2 px-5 py-2.5 bg-rose-600 text-white text-sm font-medium rounded-full shadow-lg shadow-rose-600/30 hover:bg-rose-700 active:scale-95 transition">
+                <i data-lucide="camera" class="w-4 h-4"></i>
+                <span>Cambiar por nuestras fotos</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- MODAL 1: PERSONALIZAR FOTOS Y MENSAJE      -->
+    <!-- ========================================== -->
+    <div id="customizeModal" class="fixed inset-0 bg-rose-950/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-rose-100 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-rose-900 flex items-center gap-2">
+                    <i data-lucide="sparkles" class="w-5 h-5 text-rose-500"></i>
+                    Personalizar Sorpresa
+                </h3>
+                <button id="closeCustomizeModal" class="p-1.5 rounded-full hover:bg-rose-50 text-rose-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Título -->
+                <div>
+                    <label class="block text-xs font-semibold text-rose-800 uppercase mb-1">Título Principal</label>
+                    <input type="text" id="inputTitle" class="w-full px-3.5 py-2 rounded-xl border border-rose-200 focus:outline-none focus:ring-2 focus:ring-rose-400 text-sm" placeholder="Ej: ¡Te amo mucho, mi vida!">
+                </div>
+
+                <!-- Mensaje -->
+                <div>
+                    <label class="block text-xs font-semibold text-rose-800 uppercase mb-1">Dedicatoria de Amor</label>
+                    <textarea id="inputMessage" rows="3" class="w-full px-3.5 py-2 rounded-xl border border-rose-200 focus:outline-none focus:ring-2 focus:ring-rose-400 text-sm" placeholder="Escribí un mensaje especial..."></textarea>
+                </div>
+
+                <!-- Cargar Fotos desde el celular/PC -->
+                <div>
+                    <label class="block text-xs font-semibold text-rose-800 uppercase mb-1">Nuestras Fotos (Subir desde dispositivo)</label>
+                    <label class="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-rose-300 rounded-2xl cursor-pointer bg-rose-50/50 hover:bg-rose-50 transition">
+                        <div class="flex flex-col items-center justify-center pt-2 pb-3 text-center px-2">
+                            <i data-lucide="image-plus" class="w-7 h-7 text-rose-500 mb-1"></i>
+                            <p class="text-xs font-medium text-rose-700">Tocá para elegir fotos de tu galería</p>
+                            <p class="text-[10px] text-rose-500 mt-0.5">Podés seleccionar varias a la vez</p>
+                        </div>
+                        <input id="photoUploadInput" type="file" accept="image/*" multiple class="hidden" />
+                    </label>
+                </div>
+
+                <!-- Miniaturas y textos de las fotos actuales -->
+                <div id="editPhotosList" class="space-y-2.5 max-h-48 overflow-y-auto pr-1">
+                    <!-- Se llena dinámicamente -->
+                </div>
+
+                <div class="pt-2 flex gap-2">
+                    <button id="btnRestoreDefaults" type="button" class="flex-1 py-2.5 px-4 rounded-xl border border-rose-200 text-rose-700 text-xs font-semibold hover:bg-rose-50 transition">
+                        Restaurar ejemplo
+                    </button>
+                    <button id="btnSaveCustom" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 text-white text-xs font-semibold shadow-md shadow-rose-500/20 hover:bg-rose-700 transition">
+                        Guardar cambios
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL 2: GENERADOR DE CÓDIGO QR            -->
+    <!-- ========================================== -->
+    <div id="qrModal" class="fixed inset-0 bg-rose-950/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-rose-100 text-center">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="text-lg font-bold text-rose-900 flex items-center gap-2">
+                    <i data-lucide="qr-code" class="w-5 h-5 text-rose-500"></i>
+                    Código QR de la Página
+                </h3>
+                <button id="closeQrModal" class="p-1.5 rounded-full hover:bg-rose-50 text-rose-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <p class="text-xs text-rose-700/80 mb-4">
+                Escaneá este código con la cámara del celular para abrir la sorpresa directamente.
+            </p>
+
+            <!-- Contenedor donde se dibuja el QR -->
+            <div class="bg-rose-50 p-4 rounded-2xl inline-flex items-center justify-center border border-rose-200 mb-4">
+                <div id="qrcodeContainer" class="bg-white p-2 rounded-xl shadow-sm"></div>
+            </div>
+
+            <!-- Input para cambiar URL si la sube a Netlify/GitHub Pages -->
+            <div class="text-left mb-4">
+                <label class="block text-[11px] font-semibold text-rose-800 uppercase mb-1">Enlace del sitio (editable):</label>
+                <div class="flex gap-1.5">
+                    <input type="text" id="qrUrlInput" class="flex-1 px-3 py-1.5 text-xs rounded-xl border border-rose-200 focus:outline-none focus:ring-2 focus:ring-rose-400 text-rose-900">
+                    <button id="btnUpdateQr" class="px-3 py-1.5 bg-rose-100 text-rose-700 rounded-xl text-xs font-semibold hover:bg-rose-200 transition">
+                        Actualizar
+                    </button>
+                </div>
+            </div>
+
+            <button id="btnDownloadQr" class="w-full py-2.5 px-4 rounded-xl bg-rose-600 text-white text-xs font-semibold shadow-md shadow-rose-500/20 hover:bg-rose-700 flex items-center justify-center gap-2 transition">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Descargar imagen QR</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Pie de página sutil -->
+    <footer class="py-3 text-center text-[11px] text-rose-700/60 z-10">
+        Hecho con ❤️ especialmente para vos
+    </footer>
+
+    <!-- ========================================== -->
+    <!-- LÓGICA JAVASCRIPT                          -->
+    <!-- ========================================== -->
+    <script>
+        // Inicializar iconos de Lucide
+        lucide.createIcons();
+
+        // --- ESTADO Y DATOS POR DEFECTO ---
+        const DEFAULT_DATA = {
+            title: "¡Feliz Día, Mi Amor!",
+            message: "Desde que llegaste a mi vida todo es más lindo. Gracias por cada abrazo, cada risa y por ser mi compañía favorita. ¡Te amo con todo mi corazón! ❤️",
+            photos: [
+                {
+                    url: "https://images.unsplash.com/photo-1518199266791-5375a83190b7?auto=format&fit=crop&w=600&q=80",
+                    caption: "Nuestro primer momento juntos ✨",
+                    date: "Siempre en mi mente"
+                },
+                {
+                    url: "https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=600&q=80",
+                    caption: "Risas que no cambio por nada 🥰",
+                    date: "Momentos únicos"
+                },
+                {
+                    url: "https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=600&q=80",
+                    caption: "Caminando de tu mano 💕",
+                    date: "Por muchos años más"
+                },
+                {
+                    url: "https://images.unsplash.com/photo-1529333166437-7750a6dd5a70?auto=format&fit=crop&w=600&q=80",
+                    caption: "Mi lugar favorito es con vos ❤️",
+                    date: "Te amo infinito"
+                }
+            ]
+        };
+
+        // Cargar datos guardados en localStorage o usar los de ejemplo
+        let appData = JSON.parse(localStorage.getItem('love_qr_data')) || JSON.parse(JSON.stringify(DEFAULT_DATA));
+
+        // --- VARIABLES DEL CORAZÓN INTERACTIVO ---
+        let progress = 0; // De 0 a 100
+        let isCompleted = false;
+        let decayInterval = null;
+
+        // Elementos del DOM
+        const heartStage = document.getElementById('heartStage');
+        const galleryStage = document.getElementById('galleryStage');
+        const heartWrapper = document.getElementById('heartWrapper');
+        const liquidLevelGroup = document.getElementById('liquidLevelGroup');
+        const percentText = document.getElementById('percentText');
+        const progressBar = document.getElementById('progressBar');
+        const dynamicPhrase = document.getElementById('dynamicPhrase');
+        const heartGlow = document.getElementById('heartGlow');
+        const btnReset = document.getElementById('btnReset');
+
+        // Frases motivadoras según el porcentaje
+        const phrases = [
+            { limit: 15, text: "Cada toque suma un poquito de amor..." },
+            { limit: 35, text: "¡Eso! Seguí tocando, ya empieza a latir fuerte 💓" },
+            { limit: 60, text: "¡Ya vamos por la mitad! No pares 🥰" },
+            { limit: 85, text: "¡Falta muy poquito! ¡Dale más rápido! 🔥" },
+            { limit: 99, text: "¡YA CASI ESTÁ! ¡UN TOQUE MÁS! ❤️" }
+        ];
+
+        // --- ACTUALIZAR VISUALIZACIÓN DEL LLENADO ---
+        function updateHeartUI() {
+            const clamped = Math.min(100, Math.max(0, Math.round(progress)));
+            percentText.textContent = `${clamped}%`;
+            progressBar.style.width = `${clamped}%`;
+
+            // Cambiar color del texto cuando el líquido sube por encima del 50%
+            if (clamped > 52) {
+                percentText.classList.remove('text-rose-900');
+                percentText.classList.add('text-white');
+                document.getElementById('tapHint').classList.remove('text-rose-700/80');
+                document.getElementById('tapHint').classList.add('text-rose-100');
+            } else {
+                percentText.classList.add('text-rose-900');
+                percentText.classList.remove('text-white');
+                document.getElementById('tapHint').classList.add('text-rose-700/80');
+                document.getElementById('tapHint').classList.remove('text-rose-100');
+            }
+
+            // En el SVG el alto es 185. Y=185 es vacío, Y=-10 es completamente lleno
+            const translateY = 185 - (clamped / 100) * 195;
+            liquidLevelGroup.setAttribute('transform', `translate(0, ${translateY})`);
+
+            // Aumentar el brillo trasero
+            heartGlow.style.opacity = 0.2 + (clamped / 100) * 0.6;
+            heartGlow.style.transform = `scale(${1 + (clamped / 100) * 0.25})`;
+
+            // Actualizar frase
+            const currentPhrase = phrases.find(p => clamped <= p.limit);
+            if (currentPhrase) {
+                dynamicPhrase.textContent = currentPhrase.text;
+            }
+        }
+
+        // --- CREAR PARTÍCULAS Y ONDAS AL TOCAR ---
+        function spawnTapEffects(clientX, clientY) {
+            // 1. Onda expansiva en el corazón
+            const ripple = document.createElement('div');
+            ripple.className = 'ripple-ring w-40 h-40';
+            heartWrapper.appendChild(ripple);
+            setTimeout(() => ripple.remove(), 800);
+
+            // 2. Corazoncitos flotantes donde tocó el dedo/mouse
+            const emojis = ['❤️', '💖', '💕', '💗', '✨'];
+            for (let i = 0; i < 3; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'floating-particle text-xl';
+                particle.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                const offsetX = (Math.random() - 0.5) * 60;
+                const offsetY = (Math.random() - 0.5) * 30;
+                particle.style.left = `${clientX + offsetX}px`;
+                particle.style.top = `${clientY + offsetY}px`;
+                document.body.appendChild(particle);
+                setTimeout(() => particle.remove(), 1100);
+            }
+        }
+
+        // --- MANEJADOR DE TOQUE / CLIC EN EL CORAZÓN ---
+        function handleHeartTap(e) {
+            if (isCompleted) return;
+
+            // Obtener coordenadas (soporta touch y click)
+            let x = window.innerWidth / 2;
+            let y = window.innerHeight / 2;
+            if (e.touches && e.touches.length > 0) {
+                x = e.touches[0].clientX;
+                y = e.touches[0].clientY;
+            } else if (e.clientX) {
+                x = e.clientX;
+                y = e.clientY;
+            }
+
+            // Vibración háptica suave en celulares compatibles
+            if (navigator.vibrate) {
+                navigator.vibrate(25);
+            }
+
+            // Animación de pulso
+            heartWrapper.classList.remove('heart-idle', 'heart-tap');
+            void heartWrapper.offsetWidth; // Reflow para reiniciar animación
+            heartWrapper.classList.add('heart-tap');
+
+            // Incrementar progreso (aprox 15-17 toques para llegar al 100%)
+            progress += 6.5;
+            spawnTapEffects(x, y);
+
+            if (progress >= 100) {
+                progress = 100;
+                updateHeartUI();
+                completeHeartSequence();
+            } else {
+                updateHeartUI();
+            }
+        }
+
+        // Evento pointerdown para respuesta instantánea en móvil y escritorio sin doble disparo
+        heartWrapper.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            handleHeartTap(e);
+        });
+
+        // Pequeño retroceso gradual si deja de tocar (hace el juego más divertido)
+        decayInterval = setInterval(() => {
+            if (!isCompleted && progress > 0 && progress < 100) {
+                progress = Math.max(0, progress - 0.6);
+                updateHeartUI();
+            }
+        }, 250);
+
+        // --- SECUENCIA AL LLEGAR AL 100% ---
+        function completeHeartSequence() {
+            isCompleted = true;
+            if (navigator.vibrate) {
+                navigator.vibrate([80, 50, 150]);
+            }
+
+            // Explosión de confeti romántico
+            const colors = ['#f43f5e', '#fb7185', '#fda4af', '#ffffff', '#e11d48'];
+            confetti({
+                particleCount: 90,
+                spread: 80,
+                origin: { y: 0.55 },
+                colors: colors
+            });
+
+            setTimeout(() => {
+                confetti({
+                    particleCount: 60,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors: colors
+                });
+                confetti({
+                    particleCount: 60,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors: colors
+                });
+            }, 300);
+
+            // Transición suave a la galería de fotos
+            setTimeout(() => {
+                heartStage.classList.add('opacity-0', 'scale-95');
+                setTimeout(() => {
+                    heartStage.classList.add('hidden');
+                    renderGallery();
+                    galleryStage.classList.remove('hidden');
+                    galleryStage.classList.add('flex');
+                    btnReset.classList.remove('opacity-0', 'pointer-events-none');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }, 450);
+            }, 650);
+        }
+
+        // --- RENDERIZAR GALERÍA DE FOTOS POLAROID ---
+        function renderGallery() {
+            document.getElementById('displayCoupleTitle').textContent = appData.title;
+            document.getElementById('displayLoveMessage').textContent = appData.message;
+
+            const grid = document.getElementById('photosGrid');
+            grid.innerHTML = '';
+
+            const rotations = ['-rotate-2', 'rotate-2', 'rotate-1', '-rotate-1'];
+
+            appData.photos.forEach((photo, index) => {
+                const rot = rotations[index % rotations.length];
+                const delay = index * 150;
+
+                const card = document.createElement('div');
+                card.className = `polaroid-card ${rot} fade-in-up cursor-pointer`;
+                card.style.animationDelay = `${delay}ms`;
+
+                card.innerHTML = `
+                    <div class="w-full aspect-[4/4] bg-rose-100 rounded overflow-hidden mb-3 relative">
+                        <img src="${photo.url}" alt="Recuerdo ${index + 1}" 
+                             onerror="this.src='https://placehold.co/500x500/ffe4e6/e11d48?text=Nuestra+Foto+%E2%9D%A4'"
+                             class="w-full h-full object-cover">
+                    </div>
+                    <div class="text-center px-1">
+                        <p class="font-romantic text-2xl text-rose-800 font-bold leading-tight">${photo.caption || 'Nuestro momento ❤️'}</p>
+                        ${photo.date ? `<span class="text-[11px] text-rose-400 font-medium block mt-1">${photo.date}</span>` : ''}
+                    </div>
+                `;
+
+                // Al tocar una foto lanza un mini confeti de corazones
+                card.addEventListener('click', () => {
+                    confetti({
+                        particleCount: 25,
+                        spread: 50,
+                        origin: { y: 0.7 },
+                        colors: ['#f43f5e', '#fda4af']
+                    });
+                });
+
+                grid.appendChild(card);
+            });
+        }
+
+        // Volver al corazón inicial
+        btnReset.addEventListener('click', () => {
+            isCompleted = false;
+            progress = 0;
+            updateHeartUI();
+            heartWrapper.classList.remove('heart-tap');
+            heartWrapper.classList.add('heart-idle');
+
+            galleryStage.classList.add('hidden');
+            galleryStage.classList.remove('flex');
+            heartStage.classList.remove('hidden', 'opacity-0', 'scale-95');
+            btnReset.classList.add('opacity-0', 'pointer-events-none');
+        });
+
+        // ==========================================
+        // LÓGICA DE PERSONALIZACIÓN (FOTOS Y TEXTO)
+        // ==========================================
+        const customizeModal = document.getElementById('customizeModal');
+        const inputTitle = document.getElementById('inputTitle');
+        const inputMessage = document.getElementById('inputMessage');
+        const editPhotosList = document.getElementById('editPhotosList');
+        const photoUploadInput = document.getElementById('photoUploadInput');
+
+        let tempPhotos = [];
+
+        function openCustomize() {
+            inputTitle.value = appData.title;
+            inputMessage.value = appData.message;
+            tempPhotos = JSON.parse(JSON.stringify(appData.photos));
+            renderEditPhotosList();
+            customizeModal.classList.remove('hidden');
+            customizeModal.classList.add('flex');
+        }
+
+        function renderEditPhotosList() {
+            editPhotosList.innerHTML = '';
+            tempPhotos.forEach((photo, idx) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-2.5 bg-rose-50/70 p-2 rounded-xl border border-rose-100';
+                row.innerHTML = `
+                    <img src="${photo.url}" class="w-12 h-12 rounded-lg object-cover shrink-0 bg-rose-200">
+                    <div class="flex-1 min-w-0">
+                        <input type="text" data-idx="${idx}" value="${photo.caption || ''}" 
+                               placeholder="Frase para esta foto..." 
+                               class="caption-input w-full text-xs bg-white px-2.5 py-1.5 rounded-lg border border-rose-200 focus:outline-none">
+                    </div>
+                    <button type="button" data-idx="${idx}" class="remove-photo-btn p-1.5 text-rose-400 hover:text-rose-600">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                `;
+                editPhotosList.appendChild(row);
+            });
+            lucide.createIcons();
+
+            // Eventos para editar frases individuales
+            document.querySelectorAll('.caption-input').forEach(inp => {
+                inp.addEventListener('input', (e) => {
+                    const i = parseInt(e.target.dataset.idx);
+                    tempPhotos[i].caption = e.target.value;
+                });
+            });
+
+            // Eventos para borrar foto
+            document.querySelectorAll('.remove-photo-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const i = parseInt(e.currentTarget.dataset.idx);
+                    tempPhotos.splice(i, 1);
+                    renderEditPhotosList();
+                });
+            });
+        }
+
+        // Comprimir y cargar imágenes subidas desde el celular/PC para que quepan en localStorage
+        photoUploadInput.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            if (!files.length) return;
+
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const MAX_SIZE = 650;
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > h && w > MAX_SIZE) {
+                            h *= MAX_SIZE / w;
+                            w = MAX_SIZE;
+                        } else if (h > MAX_SIZE) {
+                            w *= MAX_SIZE / h;
+                            h = MAX_SIZE;
+                        }
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+
+                        tempPhotos.push({
+                            url: compressedDataUrl,
+                            caption: "Nosotros ❤️",
+                            date: ""
+                        });
+                        renderEditPhotosList();
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+            photoUploadInput.value = '';
+        });
+
+        document.getElementById('btnOpenCustomize').addEventListener('click', openCustomize);
+        document.getElementById('btnQuickAddPhotos').addEventListener('click', openCustomize);
+        document.getElementById('closeCustomizeModal').addEventListener('click', () => {
+            customizeModal.classList.add('hidden');
+            customizeModal.classList.remove('flex');
+        });
+
+        document.getElementById('btnSaveCustom').addEventListener('click', () => {
+            appData.title = inputTitle.value.trim() || DEFAULT_DATA.title;
+            appData.message = inputMessage.value.trim() || DEFAULT_DATA.message;
+            appData.photos = tempPhotos.length > 0 ? tempPhotos : DEFAULT_DATA.photos;
+
+            try {
+                localStorage.setItem('love_qr_data', JSON.stringify(appData));
+            } catch (err) {
+                console.warn('No se pudo guardar en almacenamiento local por tamaño:', err);
+            }
+
+            if (isCompleted) {
+                renderGallery();
+            }
+            customizeModal.classList.add('hidden');
+            customizeModal.classList.remove('flex');
+        });
+
+        document.getElementById('btnRestoreDefaults').addEventListener('click', () => {
+            localStorage.removeItem('love_qr_data');
+            appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            openCustomize();
+            if (isCompleted) renderGallery();
+        });
+
+        // ==========================================
+        // GENERADOR DE CÓDIGO QR INTEGRADO
+        // ==========================================
+        const qrModal = document.getElementById('qrModal');
+        const qrcodeContainer = document.getElementById('qrcodeContainer');
+        const qrUrlInput = document.getElementById('qrUrlInput');
+
+        function generateQRCode(urlText) {
+            qrcodeContainer.innerHTML = '';
+            new QRCode(qrcodeContainer, {
+                text: urlText || window.location.href,
+                width: 180,
+                height: 180,
+                colorDark: "#881337",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+        }
+
+        document.getElementById('btnOpenQR').addEventListener('click', () => {
+            const currentUrl = window.location.href.startsWith('http') 
+                ? window.location.href 
+                : 'https://tu-enlace-romantico.netlify.app';
+            qrUrlInput.value = currentUrl;
+            generateQRCode(currentUrl);
+            qrModal.classList.remove('hidden');
+            qrModal.classList.add('flex');
+        });
+
+        document.getElementById('btnUpdateQr').addEventListener('click', () => {
+            generateQRCode(qrUrlInput.value.trim());
+        });
+
+        document.getElementById('closeQrModal').addEventListener('click', () => {
+            qrModal.classList.add('hidden');
+            qrModal.classList.remove('flex');
+        });
+
+        document.getElementById('btnDownloadQr').addEventListener('click', () => {
+            const canvas = qrcodeContainer.querySelector('canvas');
+            const img = qrcodeContainer.querySelector('img');
+            let dataUrl = '';
+
+            if (canvas) {
+                dataUrl = canvas.toDataURL('image/png');
+            } else if (img) {
+                dataUrl = img.src;
+            }
+
+            if (dataUrl) {
+                const link = document.createElement('a');
+                link.download = 'codigo-qr-sorpresa.png';
+                link.href = dataUrl;
+                link.click();
+            }
+        });
+    </script>
+</body>
+</html>
